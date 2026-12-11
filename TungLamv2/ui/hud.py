@@ -18,12 +18,11 @@ class HUD:
         self._hp_panel.fill((16, 20, 26, 200))
         pygame.draw.rect(self._hp_panel, (55, 65, 80, 220), (0, 0, self.bar_w + 16, 62), 1, border_radius=6)
 
-        self.ammo_w, self.ammo_h = 172, 62
+        self.ammo_w, self.ammo_h = 204, 72
         self._ammo_panel = pygame.Surface((self.ammo_w, self.ammo_h), pygame.SRCALPHA)
-        self._ammo_panel.fill((16, 20, 26, 200))
-        pygame.draw.rect(self._ammo_panel, (55, 65, 80, 220), (0, 0, self.ammo_w, self.ammo_h), 1, border_radius=6)
-        ammo_lbl = self.font_small.render("ĐẠN / AMMO", True, (205, 215, 230))
-        self._ammo_panel.blit(ammo_lbl, (12, 6))
+        self._ammo_panel.fill((16, 20, 26, 205))
+        pygame.draw.rect(self._ammo_panel, (55, 65, 80, 225), (0, 0, self.ammo_w, self.ammo_h), 1, border_radius=6)
+        self.font_tiny = get_font(12, bold=True)
 
         self.header_w, self.header_h = 250, 72
         self._header_panel = pygame.Surface((self.header_w, self.header_h), pygame.SRCALPHA)
@@ -77,19 +76,23 @@ class HUD:
             pygame.draw.rect(screen, (70, 160, 245), (bx, ar_y, ar_fill, 18), border_radius=4)
         self.draw_text(screen, f"GIÁP  {armor_val}", bx + 8, ar_y, (255, 255, 255), self.font_small)
 
-        # 2. Hộp đạn (Góc phải dưới)
+        # 2. Hộp đạn + Chế độ bắn thực tế của khẩu súng đang cầm (Góc phải dưới)
         rx = WIDTH - self.ammo_w - 20
         ry = HEIGHT - self.ammo_h - 15
         screen.blit(self._ammo_panel, (rx, ry))
 
         cur_w = getattr(player, "weapon", "")
         if cur_w == "KNIFE":
-            self.draw_text(screen, "DAO CẬN CHIẾN", rx + 12, ry + 28, (220, 225, 235), self.font)
+            self.draw_text(screen, "DAO CẬN CHIẾN", rx + 12, ry + 8, (220, 225, 235), self.font_small)
+            self.draw_text(screen, "Trái: Chém 50 · Phải: Đâm 80", rx + 12, ry + 42, (165, 210, 255), self.font_tiny)
         else:
             mag = getattr(player, "magazine", 0)
             res = getattr(player, "reserve", 0)
             ammo_col = (255, 75, 75) if mag == 0 else WHITE
+            mode_tag = getattr(player, "fire_mode_hud", "SẴN SÀNG")
+            self.draw_text(screen, f"{cur_w}", rx + 12, ry + 6, (255, 215, 90), self.font_small)
             self.draw_text(screen, f"{mag} / {res}", rx + 12, ry + 26, ammo_col, self.mid_font)
+            self.draw_text(screen, mode_tag, rx + 12, ry + 54, (145, 215, 255), self.font_tiny)
 
         # 3. Tỉ số / Đợt Zombie & Đồng hồ (Chính giữa trên)
         cx = WIDTH // 2

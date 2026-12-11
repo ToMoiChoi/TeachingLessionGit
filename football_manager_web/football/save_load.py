@@ -1,36 +1,62 @@
 # -*- coding: utf-8 -*-
+"""
+Lưu / nạp game theo passcode. Bản lưu nằm trong database (bảng saved_games) thay vì file data/save_*.json:
+trên Vercel thư mục code chỉ đọc nên ghi file bị lỗi, còn /tmp thì mỗi máy chủ một bản và bị xóa khi khởi động lại.
+"""
+import hashlib
 import json
 import os
-import hashlib
 
-DATA_DIR = "data"
+from flask import current_app
 
-def ensure_data_dir():
-    if not os.path.exists(DATA_DIR):
-        os.makedirs(DATA_DIR)
+from football.models import SavedGame, db
+
+
+def _hash(passcode):
+    return hashlib.sha256(passcode.encode()).hexdigest()
+
 
 def save_game(data, passcode):
-    ensure_data_dir()
-    hashed = hashlib.sha256(passcode.encode()).hexdigest()
+    hashed = _hash(passcode)
     data["passcode_hash"] = hashed
-    filename = f"save_{hashlib.md5(passcode.encode()).hexdigest()[:8]}.json"
-    filepath = os.path.join(DATA_DIR, filename)
-    with open(filepath, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=4, ensure_ascii=False)
-    return filepath
+    payload = json.dumps(data, ensure_ascii=False)
+    row = db.session.get(SavedGame, hashed)
+    if row:
+        row.data = payload
+    else:
+        db.session.add(SavedGame(passcode_hash=hashed, data=payload))
+    db.session.commit()
+    return hashed
+
+
+def _load_legacy_file(hashed):
+    """Đọc bản lưu kiểu cũ (data/save_*.json) để không mất các save đã có trước đây."""
+    folders = {os.path.join(current_app.root_path, 'data'), current_app.config.get('DATA_FOLDER') or ''}
+    for folder in folders:
+        if not folder or not os.path.isdir(folder):
+            continue
+        for fname in os.listdir(folder):
+            if fname.startswith("save_") and fname.endswith(".json"):
+                try:
+                    with open(os.path.join(folder, fname), "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                except (OSError, ValueError):
+                    continue
+                if data.get("passcode_hash") == hashed:
+                    return data
+    return None
+
 
 def load_game(passcode):
-    ensure_data_dir()
-    hashed = hashlib.sha256(passcode.encode()).hexdigest()
-    for fname in os.listdir(DATA_DIR):
-        if fname.startswith("save_") and fname.endswith(".json"):
-            filepath = os.path.join(DATA_DIR, fname)
-            with open(filepath, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            if data.get("passcode_hash") == hashed:
-                return data
-    return None
+    hashed = _hash(passcode)
+    row = db.session.get(SavedGame, hashed)
+    if not row:
+        return _load_legacy_file(hashed)
+    try:
+        return json.loads(row.data)
+    except (TypeError, ValueError):
+        return None
+
 
 def auto_save(data, passcode):
     save_game(data, passcode)
-    print("💾 Đã lưu tiến trình tự động.")

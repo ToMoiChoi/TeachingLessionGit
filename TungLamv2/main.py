@@ -232,29 +232,34 @@ bought_this_round = set()
 KNIFE_RANGE, KNIFE_COOLDOWN, KNIFE_SWING_TIME = 205, 380, 0.28
 last_melee, knife_swing = 0, 0.0
 
-# Ống ngắm ADS & Sniper
+# Ống ngắm ADS & Sniper (đồng bộ 100% thông số zoom từ game/weapon.py)
 scope_level = 0
 SCOPE_CONFIG = {
     "CLASSIC": {"levels": [1.15], "dark": False},
     "GHOST": {"levels": [1.15], "dark": False},
-    "SHERIFF": {"levels": [1.2], "dark": False},
-    "UMP": {"levels": [1.3], "dark": False},
-    "MP5": {"levels": [1.3], "dark": False},
+    "SHERIFF": {"levels": [1.15], "dark": False},
+    "UMP": {"levels": [1.15], "dark": False},
+    "MP5": {"levels": [1.15], "dark": False},
     "M014": {"levels": [1.15], "dark": False},
     "MAG-7": {"levels": [1.15], "dark": False},
-    "AK-47": {"levels": [1.5], "dark": False},
-    "AK47": {"levels": [1.5], "dark": False},
-    "VANDAL": {"levels": [1.5], "dark": False},
-    "M416": {"levels": [1.6], "dark": False},
-    "PHANTOM": {"levels": [1.6], "dark": False},
-    "GUARDIAN": {"levels": [2.0], "dark": False},
-    "M24": {"levels": [2.5, 5.0], "dark": True},
+    "AK-47": {"levels": [1.25], "dark": False},
+    "AK47": {"levels": [1.25], "dark": False},
+    "VANDAL": {"levels": [1.25], "dark": False},
+    "M416": {"levels": [1.25], "dark": False},
+    "PHANTOM": {"levels": [1.25], "dark": False},
+    "GUARDIAN": {"levels": [1.5], "dark": False},
+    "M24": {"levels": [2.5], "dark": True},
     "AWM": {"levels": [2.5, 5.0], "dark": True},
 }
 SCOPE_WEAPONS = tuple(SCOPE_CONFIG)
 BASE_FOV = math.radians(FOV)
 ADS_SPEED = 7.0
 scope_zoom = 1.0
+
+# Hàng đợi bắn chùm (Burst 4 viên khi ngắm UMP) & trạng thái kéo quy-lát Bolt-Action
+burst_remaining = 0
+burst_timer = 0.0
+BURST_INTERVAL = 0.044
 
 
 def _build_sniper_scope_overlay():
@@ -348,20 +353,20 @@ ITEMS = {
     "SMOKE": ("Lựu Đạn Khói", "Tạo màn khói che tầm nhìn địch trong 10 giây", 300),
     "MOLOTOV": ("Bom Xăng Lửa", "Đốt cháy vùng đất trong 3.5 giây, khắc chế Zombie", 400),
     "BOMB": ("Bom Hẹn Giờ 5s", "Nổ diện rộng gây sát thương cực lớn", 600),
-    "CLASSIC": ("Classic", "Súng lục cơ bản · 12 viên · Miễn phí", 0),
-    "GHOST": ("Ghost", "Súng lục giảm thanh · 15 viên · Chính xác cao", 500),
-    "SHERIFF": ("Sheriff", "Súng lục ổ quay · 6 viên · Uy lực mạnh", 800),
-    "UMP": ("UMP", "SMG tốc độ cao 18v/s · Ngắm 1.3x", 1000),
-    "MP5": ("MP5", "SMG 30 viên ổn định · Ngắm 1.3x", 1600),
-    "M014": ("M014", "Shotgun bán tự động · 5 viên cận chiến", 900),
-    "MAG-7": ("MAG-7", "Shotgun tự động 7 viên · Khắc tinh Zombie", 1500),
-    "AK-47": ("AK-47", "Súng trường 25 viên · Headshot 1 viên hạ gục", 2900),
-    "VANDAL": ("Vandal", "Súng trường 25 viên · Sát thương ổn định mọi cự ly", 2900),
-    "M416": ("M416", "Súng trường 30 viên · Tốc độ bắn nhanh", 2900),
-    "PHANTOM": ("Phantom", "Súng trường giảm thanh 30 viên · Ngắm 1.6x", 2900),
-    "GUARDIAN": ("Guardian", "Súng trường bán tự động · Ngắm 2.0x", 2700),
-    "M24": ("M24", "Súng tỉa cơ động · Ống ngắm 2.5x / 5x", 1100),
-    "AWM": ("AWM", "Súng ngắm hạng nặng · 1 viên hạ gục", 4500),
+    "CLASSIC": ("Classic", "Súng lục 12v · Chuột phải: Bắn chùm 3 viên cận chiến · Miễn phí", 0),
+    "GHOST": ("Ghost", "Súng lục giảm thanh 15v · Headshot 105 · Chính xác & êm", 500),
+    "SHERIFF": ("Sheriff", "Ổ quay 6v uy lực khủng · 1 viên Headshot 160", 800),
+    "UMP": ("UMP", "SMG 18v/s · Ngắm 1.15x chuyển Bắn chùm 4 viên (Burst)", 1000),
+    "MP5": ("MP5", "SMG giảm thanh 30v (13.3v/s) · Ngắm Holographic 1.15x", 1600),
+    "M014": ("M014", "Shotgun 8 mảnh/phát · Chuột phải: Bắn chụm tầm trung", 900),
+    "MAG-7": ("MAG-7", "Shotgun tự động 7 phát/s · 6 mảnh/phát · Càn Zombie cực mạnh", 1500),
+    "AK-47": ("AK-47", "Súng trường 25v · Headshot 160 mọi cự ly · Ngắm 1.25x", 2900),
+    "VANDAL": ("Vandal", "Súng trường 25v · One-shot Headshot 160 · Ngắm 1.25x", 2900),
+    "M416": ("M416", "Súng trường giảm thanh 30v (11v/s) · Ít giật · Ngắm 1.25x", 2900),
+    "PHANTOM": ("Phantom", "Súng trường giảm thanh 30v (11v/s) · Siêu êm · Ngắm 1.25x", 2900),
+    "GUARDIAN": ("Guardian", "DMR bán tự động · Headshot 195 · Ống ngắm ACOG 1.5x", 2700),
+    "M24": ("M24", "Súng tỉa Bolt-Action · Thân 101 / Đầu 202 · Scope 2.5x", 1100),
+    "AWM": ("AWM", "Súng tỉa hạng nặng · Thân 150 / Đầu 255 · Scope 2.5x & 5.0x", 4500),
 }
 SHOP_TABS = {
     "TRANG BỊ": ["MEDKIT", "LIGHT_ARMOR", "ARMOR", "SMOKE", "MOLOTOV", "BOMB"],
@@ -523,7 +528,11 @@ def load_ammo():
 
 
 def start_reload():
+    global burst_remaining, burst_timer
     cancel_scope()
+    burst_remaining = 0
+    burst_timer = 0.0
+    player.bolt_cycle_timer = 0.0
     player.reloading = True
     player.reload_start = pygame.time.get_ticks() / 1000.0
     sound.play("reload.wav")
@@ -1014,10 +1023,13 @@ def draw_menu():
 
 # TRANG BỊ, VỨT / NHẶT SÚNG & HỘP TIẾP TẾ
 def equip(weapon_id):
-    global current_secondary, current_primary, held_item, scope_level
+    global current_secondary, current_primary, held_item, scope_level, burst_remaining, burst_timer
     held_item = None
     scope_level = 0
+    burst_remaining = 0
+    burst_timer = 0.0
     player.scoped = False
+    player.bolt_cycle_timer = 0.0
     if weapon_id not in owned:
         notice(f"Chưa sở hữu {WEAPON_NAMES.get(weapon_id, weapon_id)} - bấm [B] mở Cửa hàng")
         return
@@ -1624,12 +1636,15 @@ def update_player_movement(dt):
 def melee_attack(is_right_click=False):
     global last_melee, knife_swing
     now = pygame.time.get_ticks()
-    if now - last_melee < KNIFE_COOLDOWN:
+    cd_ms = 540 if is_right_click else 360
+    if now - last_melee < cd_ms:
         return
     last_melee = now
-    knife_swing = KNIFE_SWING_TIME
-    player.knife_swing = KNIFE_SWING_TIME
+    knife_swing = 0.34 if is_right_click else KNIFE_SWING_TIME
+    player.knife_swing = knife_swing
     player.knife_is_stab = is_right_click
+    if game_state != "ROUND":
+        return
     target, best = None, float("inf")
     for e in enemies:
         if not e.alive:
@@ -1641,49 +1656,25 @@ def melee_attack(is_right_click=False):
         if abs(ang) <= 0.78 and not line_blocked(player.x, player.y, e.x, e.y, walls):
             target, best = e, dist
     if target:
-        base_dmg = 95 if is_right_click else 60
+        base_dmg = get_weapon_damage("KNIFE", 0, is_right_click=is_right_click)
         actual = target.damage(base_dmg, part="body")
         sound.play("ricochet.wav")
         if not target.alive:
             on_enemy_killed(target, "KNIFE")
         else:
-            notice(f"Chém trúng {target.label}: -{int(actual)} HP")
+            act_lbl = "Đâm mạnh" if is_right_click else "Chém trúng"
+            notice(f"{act_lbl} {target.label}: -{int(actual)} HP")
 
 
-def player_shoot():
-    if not player.alive or game_state != "ROUND" or shop_open or player.reloading:
-        return
-    if held_item:
-        throw_grenade()
-        return
-    if player.weapon == "KNIFE":
-        melee_attack()
-        return
-    w_obj = get_weapon(player.weapon)
-    now = pygame.time.get_ticks()
-    if player.magazine <= 0:
-        if player.reserve > 0:
-            start_reload()
-        return
-
-    eff_fire_rate = w_obj.scoped_fire_rate if getattr(player, "scoped", False) else w_obj.fire_rate
-    if now - player.last_shot < int(eff_fire_rate * 1000):
-        return
-
-    player.last_shot = now
-    player.magazine -= 1
-    recoil_mult = w_obj.scoped_recoil_mult if getattr(player, "scoped", False) else 1.0
-    player.recoil = min(player.recoil + 0.035 * recoil_mult, 0.14)
-    sound.play("pistol.wav" if w_obj.category == "PISTOL" else "shotgun.wav")
-
-    spread = player.recoil * 0.08 * (1.0 - 0.72 * getattr(player, "ads", 0.0))
-    shot_angle = player.angle + (random.random() - 0.5) * spread
+def _fire_single_hitscan_ray(shot_angle, shot_y, w_obj, dist_scale=1.0):
+    """Bắn 1 tia đạn / 1 mảnh đạn Shotgun và trả về (enemy_hit, part, raw_dmg, hit_pos)."""
     wall_dist = renderer.raycast(player, shot_angle, walls)
-    cx, cy = WIDTH // 2, HEIGHT // 2
-    shot_y = cy - int(player.recoil * 100)
+    cx = WIDTH // 2
     hit_offset = {"head": 0.11, "body": 0.43, "legs": 0.82}
     closest_enemy, closest_dist, hit_part, hit_pos = None, float("inf"), "body", None
     horizon = get_camera_horizon()
+    rel_ray = angle_diff(shot_angle, player.angle)
+    ray_sx = cx + math.tan(rel_ray) * renderer.projection_plane
 
     for e in enemies:
         if not e.alive:
@@ -1693,34 +1684,192 @@ def player_shoot():
             continue
         h_ang = math.atan2(e.y - player.y, e.x - player.x)
         rel = angle_diff(h_ang, player.angle)
-        if abs(rel) > renderer.fov / 2 + 0.08:
+        if abs(rel) > renderer.fov / 2 + 0.12:
             continue
-        sx = WIDTH // 2 + math.tan(rel) * renderer.projection_plane
+        sx = cx + math.tan(rel) * renderer.projection_plane
         w_h = getattr(e, "world_height", 70.0)
         bh = max(10, min(2800, int(renderer.projection_plane * w_h / max(dist, 12.0))))
         bw = max(8, int(bh * 0.45))
         foot_y = horizon + int(renderer.projection_plane * 35.0 / max(dist, 12.0))
         btop = foot_y - bh
-        part = e.check_hit_3d(sx, btop, bw, bh, cx, shot_y)
-        if part is None and abs(angle_diff(h_ang, shot_angle)) <= math.atan2(e.radius * 1.15, dist):
-            part = "head" if shot_y < btop + bh * 0.22 else ("body" if shot_y < btop + bh * 0.65 else "legs")
+        part = e.check_hit_3d(sx, btop, bw, bh, ray_sx, shot_y)
+        if part is None and abs(angle_diff(h_ang, shot_angle)) <= math.atan2(e.radius * 1.12, dist):
+            part = "head" if shot_y < btop + bh * e.head_ratio else ("body" if shot_y < btop + bh * 0.65 else "legs")
         if part is not None and dist < closest_dist:
             closest_enemy, closest_dist, hit_part = e, dist, part
-            hit_pos = (sx, btop + bh * hit_offset[part])
+            hit_pos = (ray_sx, max(btop, min(foot_y, shot_y)))
 
-    if closest_enemy:
-        dmg = get_weapon_damage(player.weapon, closest_dist / 25.0, part=hit_part)
-        # Shotgun cận chiến gây thêm sát thương mảnh đạn lên Zombie
-        if w_obj.category == "SHOTGUN" and closest_dist < 320:
-            dmg = int(dmg * 2.4)
-        actual = closest_enemy.damage(dmg, part=hit_part)
-        if hit_part == "head":
-            sound.play("ricochet.wav")
-        if not closest_enemy.alive:
-            on_enemy_killed(closest_enemy, headshot=(hit_part == "head"))
-        elif hit_part == "head":
+    if closest_enemy is not None:
+        eff_m = (closest_dist / 25.0) * dist_scale
+        dmg = get_weapon_damage(player.weapon, eff_m, part=hit_part)
+        return closest_enemy, hit_part, dmg, hit_pos
+
+    # Không trúng địch -> điểm cuối tia đạn nằm đúng góc tia bắn
+    return None, None, 0, (int(ray_sx), int(shot_y))
+
+
+def _update_fire_mode_hud():
+    """Cập nhật nhãn chế độ bắn thực tế của khẩu súng đang cầm lên HUD."""
+    w_id = getattr(player, "weapon", "CLASSIC")
+    if w_id == "KNIFE":
+        player.fire_mode_hud = "Trái: Chém 50 · Phải: Đâm 80"
+        return
+    w = get_weapon(w_id)
+    if w_id == "UMP":
+        player.fire_mode_hud = "CHÙM 4 VIÊN (1.15x)" if getattr(player, "scoped", False) else "TỰ ĐỘNG 18v/s · Phải: Chùm 4v"
+    elif w_id == "CLASSIC":
+        player.fire_mode_hud = "BÁN TỰ ĐỘNG · Phải: Chùm 3v"
+    elif w_id == "M014":
+        player.fire_mode_hud = "CHÙM 8 MẢNH · Phải: Bắn chụm"
+    elif w_id == "MAG-7":
+        player.fire_mode_hud = "TỰ ĐỘNG 7v/s · 6 MẢNH/PHÁT"
+    elif w.bolt_action:
+        z_str = "2.5x / 5x" if len(w.scoped_zoom or []) > 1 else "2.5x"
+        player.fire_mode_hud = f"BOLT-ACTION · SCOPE {z_str}"
+    elif w.suppressed:
+        player.fire_mode_hud = f"GIẢM THANH · {w.fire_mode.upper()}"
+    else:
+        player.fire_mode_hud = w.fire_mode.upper()
+
+
+def player_shoot(alt_fire=False, is_burst_followup=False):
+    global burst_remaining, burst_timer
+    if not player.alive or game_state != "ROUND" or shop_open or player.reloading:
+        return
+    if held_item:
+        if not alt_fire:
+            throw_grenade()
+        return
+    if player.weapon == "KNIFE":
+        melee_attack(is_right_click=alt_fire)
+        return
+    if getattr(player, "bolt_cycle_timer", 0.0) > 0.0:
+        return
+
+    w_obj = get_weapon(player.weapon)
+    now = pygame.time.get_ticks()
+    if player.magazine <= 0:
+        burst_remaining = 0
+        if player.reserve > 0:
+            start_reload()
+        return
+
+    is_scoped = bool(getattr(player, "scoped", False))
+    ads_val = float(getattr(player, "ads", 0.0))
+
+    # Kiểm tra nhịp bắn (trừ các viên nối tiếp trong chùm Burst 4 viên của UMP)
+    if not is_burst_followup:
+        if alt_fire and w_obj.alt_mode == "BURST3":
+            eff_rate = 0.42
+        elif alt_fire and w_obj.alt_mode == "CHOKE_SLUG":
+            eff_rate = w_obj.fire_rate * 1.05
+        else:
+            eff_rate = w_obj.scoped_fire_rate if is_scoped else w_obj.fire_rate
+        if now - player.last_shot < int(eff_rate * 1000):
+            return
+
+    player.last_shot = now
+
+    # Xác định số đạn tiêu thụ & số mảnh đạn (Pellets / Burst) đúng theo chức năng từng súng!
+    if alt_fire and w_obj.alt_mode == "BURST3":
+        # CLASSIC chuột phải: bắn chùm 3 viên cùng lúc!
+        shots_fired = min(3, player.magazine)
+        player.magazine -= shots_fired
+        ray_count = shots_fired
+        cone_spread = 0.068
+        dist_scale = 1.0
+        recoil_add = w_obj.recoil_per_shot * 2.1
+    elif alt_fire and w_obj.alt_mode == "CHOKE_SLUG":
+        # M014 chuột phải: bắn đạn chụm tầm trung (5 mảnh gom chặt, giữ sát thương xa 1.8x)!
+        player.magazine -= 1
+        ray_count = 5
+        cone_spread = 0.032
+        dist_scale = 0.56
+        recoil_add = w_obj.recoil_per_shot * 1.12
+    else:
+        player.magazine -= 1
+        ray_count = w_obj.pellets
+        cone_spread = w_obj.pellet_spread
+        dist_scale = 1.0
+        recoil_mult = w_obj.scoped_recoil_mult if is_scoped else 1.0
+        recoil_add = w_obj.recoil_per_shot * recoil_mult
+        # UMP khi đang bật Scope 1.15x -> kích hoạt Bắn chùm 4 viên (Burst 4-round)!
+        if not is_burst_followup and is_scoped and w_obj.burst_count > 1:
+            burst_remaining = min(w_obj.burst_count - 1, player.magazine)
+            burst_timer = BURST_INTERVAL
+
+    # Độ chính xác thực tế: Sniper ngắm 100% chuẩn (no-scope lệch mạnh), các súng khác phụ thuộc recoil & ADS
+    if w_obj.bolt_action:
+        base_spread = 0.0 if ads_val > 0.75 else w_obj.hip_inaccuracy
+    else:
+        base_spread = (w_obj.hip_inaccuracy + player.recoil * 0.085) * (1.0 - 0.72 * ads_val)
+
+    # Phát âm thanh chuẩn theo loại súng (giảm thanh êm / súng lục / súng trường & shotgun uy lực)
+    if w_obj.suppressed:
+        sound.play("pistol.wav", volume=0.42)
+    elif w_obj.category in ("PISTOL", "SMG") and player.weapon != "SHERIFF":
+        sound.play("pistol.wav", volume=0.80)
+    else:
+        sound.play("shotgun.wav", volume=0.95 if w_obj.category in ("SNIPER", "SHOTGUN") else 0.74)
+
+    cy = HEIGHT // 2
+    recoil_y_shift = int(player.recoil * (38.0 if ads_val > 0.5 else 95.0))
+    dmg_by_enemy = {}
+    best_part_by_enemy = {}
+
+    for r_i in range(ray_count):
+        if ray_count > 1:
+            # Rải mảnh đạn đều hình nón (1 mảnh trung tâm + các mảnh tỏa vòng tự nhiên)
+            if r_i == 0:
+                ang_off = (random.random() - 0.5) * base_spread
+                y_off = (random.random() - 0.5) * (cone_spread * 120.0)
+            else:
+                ring_a = (r_i - 1) * (math.tau / max(1, ray_count - 1)) + random.uniform(-0.35, 0.35)
+                rad = cone_spread * random.uniform(0.35, 1.0)
+                ang_off = math.cos(ring_a) * rad + (random.random() - 0.5) * base_spread
+                y_off = math.sin(ring_a) * rad * 420.0
+        else:
+            ang_off = (random.random() - 0.5) * base_spread
+            y_off = (random.random() - 0.5) * (base_spread * 380.0)
+
+        shot_angle = player.angle + ang_off
+        shot_y = cy - recoil_y_shift + y_off
+        hit_e, hit_part, dmg, hit_pos = _fire_single_hitscan_ray(shot_angle, shot_y, w_obj, dist_scale=dist_scale)
+        if hit_e is not None:
+            dmg_by_enemy[hit_e] = dmg_by_enemy.get(hit_e, 0) + dmg
+            prev_p = best_part_by_enemy.get(hit_e)
+            if prev_p != "head" and (hit_part == "head" or prev_p is None):
+                best_part_by_enemy[hit_e] = hit_part
+        if r_i < 6:
+            game_view.spawn_tracer(hit_pos)
+
+    # Cộng dồn sát thương từng mục tiêu bị trúng (1 phát Shotgun có thể quét trúng nhiều Zombie cùng lúc!)
+    any_hs = False
+    for target_e, total_dmg in dmg_by_enemy.items():
+        part = best_part_by_enemy.get(target_e, "body")
+        actual = target_e.damage(total_dmg, part=part)
+        if part == "head":
+            any_hs = True
+        if not target_e.alive:
+            on_enemy_killed(target_e, headshot=(part == "head"))
+        elif part == "head":
             notice(f"HEADSHOT! -{int(actual)} HP")
-    game_view.spawn_tracer(hit_pos)
+    if any_hs:
+        sound.play("ricochet.wav", volume=0.85)
+
+    # Áp dụng độ giật sau khi bắn
+    player.recoil = min(player.recoil + recoil_add, 0.16)
+
+    # Súng tỉa Bolt-Action (M24 / AWM): tự thoát ống ngắm & kéo quy-lát nạp viên kế tiếp!
+    if w_obj.bolt_action:
+        if scope_level > 0:
+            cancel_scope()
+        player.bolt_cycle_timer = w_obj.bolt_time
+        player.bolt_cycle_dur = w_obj.bolt_time
+
+    # Tự động nạp đạn nếu vừa bắn cạn băng
+    if player.magazine <= 0 and player.reserve > 0 and not w_obj.bolt_action:
+        burst_remaining = 0
 
 
 def update_zombie_spawner(dt):
@@ -1859,14 +2008,29 @@ def draw_round_end_banner():
     pygame.draw.rect(screen, color, (bx, by, int(bw * min(1.0, secs / total_t)), bh), border_radius=4)
 
 
-def toggle_scope_ads():
+def toggle_scope_ads(from_keyboard=False):
     global scope_level
     if holding_knife():
         melee_attack(is_right_click=True)
-    elif player.weapon in SCOPE_WEAPONS and held_item is None and player.alive and not player.reloading:
+        return
+    if held_item is not None or not player.alive or player.reloading:
+        return
+    if getattr(player, "bolt_cycle_timer", 0.0) > 0.0:
+        return
+    w_obj = get_weapon(player.weapon)
+    # Chuột phải của CLASSIC (Bắn chùm 3 viên) & M014 (Bắn chụm tầm trung) thực thi chế độ bắn phụ thật!
+    if not from_keyboard and w_obj.alt_mode in ("BURST3", "CHOKE_SLUG"):
+        if game_state == "ROUND":
+            player_shoot(alt_fire=True)
+        else:
+            notice("Chế độ bắn phụ chuột phải kích hoạt khi vào trận [N] · Bấm [V] để ngắm!", 1.8)
+        return
+    if player.weapon in SCOPE_WEAPONS:
         n = len(SCOPE_CONFIG[player.weapon]["levels"])
         scope_level = (scope_level + 1) % (n + 1)
         player.scoped = scope_level > 0
+        if player.weapon == "UMP" and player.scoped:
+            notice("UMP SCOPE 1.15x · CHẾ ĐỘ BẮN CHÙM 4 VIÊN!", 1.4)
 
 
 # XỬ LÝ SỰ KIỆN PHÍM & CHUỘT
@@ -1898,7 +2062,7 @@ def handle_keydown(key):
     elif key in GRENADE_KEYS and free:
         equip_grenade(GRENADE_KEYS[key])
     elif key in (pygame.K_v, pygame.K_z) and free:
-        toggle_scope_ads()
+        toggle_scope_ads(from_keyboard=True)
     elif key in (pygame.K_x, pygame.K_h) and in_play:
         player.righthand = not getattr(player, "righthand", True)
         notice("TAY CẦM: PHẢI" if player.righthand else "TAY CẦM: TRÁI", 1.5)
@@ -1955,7 +2119,7 @@ def handle_mouse_down(event):
 async def main():
     global running, game_state, buy_timer, round_timer, round_end_timer
     global notice_timer, bomb_fuse, held_item, hit_flash_timer, knife_swing
-    global match_over_screenshot_taken, shop_open
+    global match_over_screenshot_taken, shop_open, burst_remaining, burst_timer
 
     reset_round()
     game_state = "MENU"
@@ -1975,8 +2139,19 @@ async def main():
                 handle_mouse_down(event)
 
         if game_state == "ROUND" and not shop_open and player.alive and not player.reloading:
-            if player.weapon in AUTO_GUNS and pygame.mouse.get_pressed()[0]:
-                player_shoot()
+            # Xử lý các viên nối tiếp trong chùm Burst 4 viên của UMP (cách nhau 44ms)
+            if burst_remaining > 0:
+                burst_timer -= dt
+                if burst_timer <= 0.0:
+                    burst_remaining -= 1
+                    burst_timer = BURST_INTERVAL
+                    player_shoot(is_burst_followup=True)
+            elif pygame.mouse.get_pressed()[0]:
+                w_cur = get_weapon(player.weapon)
+                # UMP khi bật Scope chuyển từ tự động sang Bắn chùm 4 viên (không xả liên thanh thường)
+                allow_hold = w_cur.is_auto and not (getattr(player, "scoped", False) and w_cur.burst_count > 1)
+                if allow_hold:
+                    player_shoot()
 
         notice_timer = max(0.0, notice_timer - dt)
 
@@ -2006,6 +2181,9 @@ async def main():
                 store_ammo()
 
             player.recoil = max(0.0, player.recoil - dt * 0.25)
+            if getattr(player, "bolt_cycle_timer", 0.0) > 0.0:
+                player.bolt_cycle_timer = max(0.0, player.bolt_cycle_timer - dt)
+            _update_fire_mode_hud()
             hit_flash_timer = max(0.0, hit_flash_timer - dt)
             knife_swing = max(0.0, knife_swing - dt)
             player.knife_swing = knife_swing

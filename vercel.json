@@ -20,6 +20,14 @@
       "destination": "/api/online/"
     },
     {
+      "source": "/football/static/(.*)",
+      "destination": "/football_manager_web/static/$1"
+    },
+    {
+      "source": "/football/sounds/(.*)",
+      "destination": "/football_manager_web/sounds/$1"
+    },
+    {
       "source": "/football",
       "destination": "/api/football/"
     },

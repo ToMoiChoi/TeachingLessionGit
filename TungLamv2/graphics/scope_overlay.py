@@ -8,35 +8,10 @@
 Tất cả khung kính được tạo sẵn 1 lần trong _SCOPE_CACHE (SRCALPHA) -> chỉ tốn 1 lệnh blit (~0.04 ms/frame), giữ vững 60-120+ FPS.
 """
 import pygame
+from graphics.weapon_paints import OPTIC_THEMES, get_optic_theme
 
 _SCOPE_CACHE = {}
 _ZOOM_TEXT_CACHE = {}
-
-# Cấu hình phong cách & bảng màu đồng bộ từng skin súng:
-# (kind, frame_outer, frame_accent, reticle_color, glass_rgba)
-OPTIC_THEMES = {
-    # Sniper 2.5x / 5.0x
-    "AWM": ("SNIPER", (226, 186, 84), (42, 198, 152), (72, 255, 168), (24, 110, 95, 26)),
-    "M24": ("SNIPER", (74, 82, 104), (218, 180, 86), (255, 68, 68), (36, 58, 108, 24)),
-    # DMR 2.0x ACOG
-    "GUARDIAN": ("ACOG", (56, 56, 66), (222, 84, 246), (250, 95, 255), (85, 35, 105, 18)),
-    # Rifles & SMGs Holographic 1.3x - 1.6x
-    "VANDAL": ("HOLO", (34, 38, 46), (152, 224, 62), (175, 255, 75), (45, 85, 35, 16)),
-    "AK-47": ("HOLO", (38, 42, 48), (156, 68, 38), (255, 62, 58), (40, 55, 65, 16)),
-    "AK47": ("HOLO", (38, 42, 48), (156, 68, 38), (255, 62, 58), (40, 55, 65, 16)),
-    "M416": ("HOLO", (44, 44, 52), (162, 138, 112), (255, 92, 34), (75, 35, 25, 16)),
-    "PHANTOM": ("HOLO", (38, 46, 58), (64, 218, 255), (80, 235, 255), (25, 75, 98, 18)),
-    "MP5": ("HOLO", (212, 182, 126), (88, 232, 132), (95, 255, 145), (30, 88, 55, 16)),
-    "UMP": ("HOLO", (38, 34, 48), (218, 152, 72), (218, 112, 255), (65, 35, 88, 16)),
-    # Pistols & Shotguns Micro-Reflex 1.15x - 1.2x
-    "CLASSIC": ("REFLEX", (40, 42, 52), (236, 190, 56), (146, 220, 255), (35, 65, 95, 14)),
-    "GHOST": ("REFLEX", (34, 38, 46), (182, 194, 212), (135, 235, 255), (40, 65, 85, 14)),
-    "SHERIFF": ("REFLEX", (48, 46, 46), (196, 168, 96), (255, 72, 62), (65, 50, 38, 12)),
-    "M014": ("REFLEX", (156, 166, 184), (238, 42, 58), (255, 64, 78), (85, 24, 34, 14)),
-    "M1014": ("REFLEX", (156, 166, 184), (238, 42, 58), (255, 64, 78), (85, 24, 34, 14)),
-    "MAG-7": ("REFLEX", (58, 54, 74), (255, 186, 42), (255, 205, 52), (85, 52, 20, 14)),
-    "MAG7": ("REFLEX", (58, 54, 74), (255, 186, 42), (255, 205, 52), (85, 52, 20, 14)),
-}
 
 
 def _build_sniper_frame(w, h, outer_c, accent_c, ret_c, glass_rgba):
@@ -219,9 +194,7 @@ def get_scope_frame(weapon_id, w, h):
     if len(_SCOPE_CACHE) > 32:
         _SCOPE_CACHE.clear()
 
-    kind, outer_c, accent_c, ret_c, glass_rgba = OPTIC_THEMES.get(
-        w_key, ("HOLO", (40, 44, 54), (90, 210, 255), (255, 70, 70), (35, 65, 85, 16))
-    )
+    kind, outer_c, accent_c, ret_c, glass_rgba = get_optic_theme(w_key)
     if kind == "SNIPER":
         surf = _build_sniper_frame(w, h, outer_c, accent_c, ret_c, glass_rgba)
     elif kind == "ACOG":

@@ -158,3 +158,19 @@ class LeagueStanding(db.Model):
     goals_for = db.Column(db.Integer, default=0)
     goals_against = db.Column(db.Integer, default=0)
     gd = db.Column(db.Integer, default=0)
+
+
+class LiveMatch(db.Model):
+    """Trạng thái trận đấu đang diễn ra (JSON). Lưu trong DB để mọi máy chủ Vercel đều đọc được."""
+    __tablename__ = 'live_matches'
+    id = db.Column(db.String(32), primary_key=True)
+    state = db.Column(db.Text, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, index=True)
+
+
+class SavedGame(db.Model):
+    """Bản lưu game theo passcode (thay cho file data/save_*.json, vì Vercel không ghi được file)."""
+    __tablename__ = 'saved_games'
+    passcode_hash = db.Column(db.String(64), primary_key=True)
+    data = db.Column(db.Text, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

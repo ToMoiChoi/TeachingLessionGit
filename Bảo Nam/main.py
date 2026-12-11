@@ -17,7 +17,7 @@ from entities import Particle, LightningBolt, Projectile, Shikigami, Fighter
 from fighter import draw_arena_background, draw_jjk_fighter, draw_projectile, draw_shikigami
 from ui import (
     draw_menu, draw_map_select, draw_character_select,
-    draw_shop, draw_guide, draw_hud, draw_gameover
+    draw_shop, draw_guide, draw_hud, draw_pause, draw_gameover
 )
 import luu_tru
 
@@ -26,7 +26,9 @@ SAVE_KEY = "baonam_jjk_v2"
 
 class JujutsuArena:
     def __init__(self):
-        self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        self.display_screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        self.world_surface = pygame.Surface((WIDTH, HEIGHT))
+        self.screen = self.world_surface
         pygame.display.set_caption("Chú Thuật Hồi Chiến: Đại Chiến Chú Thuật - Bảo Nam")
         self.clock = pygame.time.Clock()
         self.dim_surface = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
@@ -39,6 +41,7 @@ class JujutsuArena:
         self.state = "MENU"
         self.prev_state = "MENU"
         self.ui_buttons = []
+        self.hud_buttons = []
         self.anim_time = 0.0
 
         # Đọc dữ liệu lưu trữ (tương thích cả Web localStorage & Desktop JSON)
@@ -488,9 +491,10 @@ class JujutsuArena:
             # Xích Lân Dược Động tăng tốc bản thân!
             attacker.red_scale_timer = 3.5
 
-        # Đòn cận chiến trực tiếp + Kiểm tra nổ HẮC THIỂM (Black Flash)!
+        # Đòn cận chiến trực tiếp (kiểm tra cả cự ly ngang & độ cao nhảy) + nổ HẮC THIỂM!
         melee_range = 128 if cid in ("yuta", "megumi", "nanami", "toji") else 112
-        if dist <= melee_range:
+        vert_ok = abs(defender.y - attacker.y) <= 85
+        if dist <= melee_range and vert_ok:
             bf_chance = 0.18 + ((self.crit_level - 1) * 0.04 if is_player else 0.0)
             if attacker.zone_timer > 0:
                 bf_chance += 0.12
@@ -914,13 +918,15 @@ class JujutsuArena:
             play_sound("dash")
             boss.x = clamp(player.x - f * 75, ARENA_LEFT, ARENA_RIGHT)
             self.add_floating_text("VÔ VI CHUYỂN BIẾN!", boss.x, boss.y - 120, PURPLE)
-            self.deal_damage(boss, player, 145 if heavy else 100, is_skill=True)
+            if abs(player.y - boss.y) <= 95:
+                self.deal_damage(boss, player, 145 if heavy else 100, is_skill=True)
         elif bid == "toji":
             play_sound("dash")
             boss.x = clamp(player.x - f * 65, ARENA_LEFT, ARENA_RIGHT)
             play_sound("parry")
             self.add_floating_text("THIÊN NGHỊCH MÂU TRẢM!", boss.x, boss.y - 120, CYAN)
-            self.deal_damage(boss, player, 165 if heavy else 115, is_skill=True)
+            if abs(player.y - boss.y) <= 95:
+                self.deal_damage(boss, player, 165 if heavy else 115, is_skill=True)
 
     # ============================================================
     # CẬP NHẬT ĐẠN THUẬT THỨC, THỨC THẦN, NGƯỜI CHƠI & AI BOSS
@@ -935,6 +941,10 @@ class JujutsuArena:
                     self.projectiles.remove(proj)
                 continue
 
+            # Bỏ qua va chạm sát thương cho các hiệu ứng hình ảnh thuần túy (damage <= 0)
+            if proj.damage <= 0:
+                continue
+
             target = self.enemy if proj.owner is self.player else self.player
             if not target.alive:
                 continue
@@ -946,12 +956,17 @@ class JujutsuArena:
                     pull_dir = 1 if dx > 0 else -1
                     target.x = clamp(target.x + pull_dir * proj.pull * dt, ARENA_LEFT, ARENA_RIGHT)
 
-            # Kiểm tra va chạm với mục tiêu
+            # Kiểm tra va chạm với mục tiêu (tia Xuyên Huyết / Thuần Ái Pháo kiểm tra đúng chiều bắn)
             hit_dist = math.hypot(proj.x - target.x, proj.y - target.center_y())
-            # Tia laser dài (Xuyên Huyết / Thuần Ái Pháo) có vùng quét ngang rộng hơn
-            beam_hit = proj.kind in ("piercing_blood", "love_beam") and (
-                abs(proj.y - target.center_y()) < proj.radius + 36 and abs(proj.x - target.x) < 160
-            )
+            beam_hit = False
+            if proj.kind in ("piercing_blood", "love_beam"):
+                dir_s = 1 if proj.vx >= 0 else -1
+                tail_len = 240 if proj.kind == "piercing_blood" else 280
+                raw_tail = proj.x - dir_s * tail_len
+                tail_x = max(proj.start_x, raw_tail) if dir_s == 1 else min(proj.start_x, raw_tail)
+                head_x = proj.x + dir_s * 42
+                seg_min, seg_max = min(tail_x, head_x), max(tail_x, head_x)
+                beam_hit = (abs(proj.y - target.center_y()) < proj.radius + 34) and (seg_min <= target.x <= seg_max)
 
             if hit_dist <= proj.radius + 32 or beam_hit:
                 if proj.multi_hit:
@@ -1167,6 +1182,8 @@ class JujutsuArena:
     def trigger_ui_action(self, action):
         if action == "START":
             self.start_match()
+        elif action == "RESUME":
+            self.state = "PLAYING"
         elif action == "CHAR_SELECT":
             self.state = "CHARACTER_SELECT"
         elif action == "MAP_SELECT":
@@ -1263,6 +1280,17 @@ class JujutsuArena:
             if key in (pygame.K_ESCAPE, pygame.K_h, pygame.K_RETURN):
                 self.state = self.prev_state
 
+        elif self.state == "PAUSED":
+            if key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
+                self.state = "PLAYING"
+            elif key == pygame.K_r:
+                self.start_match()
+            elif key == pygame.K_h:
+                self.prev_state = "PAUSED"
+                self.state = "GUIDE"
+            elif key == pygame.K_m:
+                self.state = "MENU"
+
         elif self.state == "PLAYING":
             if key in (pygame.K_w, pygame.K_SPACE, pygame.K_UP):
                 if self.player.jump_count < self.player.max_jumps and not self.player.is_crouching:
@@ -1286,10 +1314,15 @@ class JujutsuArena:
                 self.prev_state = "PLAYING"
                 self.state = "GUIDE"
             elif key == pygame.K_ESCAPE:
-                self.state = "MENU"
+                self.state = "PAUSED"
 
         elif self.state == "GAMEOVER":
-            if key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE):
+            if key in (pygame.K_RETURN, pygame.K_SPACE):
+                self.start_match()
+            elif key == pygame.K_s:
+                self.message = ""
+                self.state = "SHOP"
+            elif key in (pygame.K_ESCAPE, pygame.K_m):
                 self.state = "MENU"
 
     def handle_mouse_click(self, button, pos):
@@ -1301,6 +1334,28 @@ class JujutsuArena:
                         return
         else:
             if button == 1:
+                for rect, act in self.hud_buttons:
+                    if rect.collidepoint(pos):
+                        if act == "HUD_E":
+                            self.perform_basic(self.player, self.enemy)
+                        elif act == "HUD_Y":
+                            self.perform_skill1(self.player, self.enemy)
+                        elif act == "HUD_C":
+                            self.perform_skill2(self.player, self.enemy)
+                        elif act == "HUD_F":
+                            self.perform_shikigami(self.player, self.enemy)
+                        elif act == "HUD_Z":
+                            self.use_simple_domain(self.player)
+                        elif act == "HUD_X":
+                            self.use_rct(self.player)
+                        elif act == "HUD_R":
+                            self.activate_domain_expansion(self.player)
+                        elif act == "HUD_GUIDE":
+                            self.prev_state = "PLAYING"
+                            self.state = "GUIDE"
+                        elif act == "HUD_PAUSE":
+                            self.state = "PAUSED"
+                        return
                 self.perform_basic(self.player, self.enemy)
             elif button == 3:
                 self.perform_skill1(self.player, self.enemy)
@@ -1310,11 +1365,12 @@ class JujutsuArena:
     # ============================================================
 
     def draw_background(self):
+        in_arena = self.state in ("PLAYING", "PAUSED", "GAMEOVER")
         draw_arena_background(
             self.screen,
             self.maps[self.selected_map_index],
-            self.domain_state if self.state in ("PLAYING", "GAMEOVER") else {"active": False},
-            self.blood_stains if self.state in ("PLAYING", "GAMEOVER") else [],
+            self.domain_state if in_arena else {"active": False},
+            self.blood_stains if in_arena else [],
             self.anim_time,
         )
 
@@ -1396,9 +1452,22 @@ class JujutsuArena:
             draw_guide(self.screen, self)
         elif self.state == "PLAYING":
             self.draw_gameplay()
+        elif self.state == "PAUSED":
+            self.draw_gameplay()
+            draw_pause(self.screen, self)
         elif self.state == "GAMEOVER":
             self.draw_gameplay()
             draw_gameover(self.screen, self)
+
+        # Áp dụng hiệu ứng rung chấn màn hình (Screen Shake) khi nổ Hắc Thiểm / Tuyệt Kỹ / Lãnh Địa!
+        if self.screen_shake > 0 and self.state == "PLAYING":
+            amp = max(2, int(self.screen_shake * 22))
+            ox = random.randint(-amp, amp)
+            oy = random.randint(-amp, amp)
+            self.display_screen.fill(BLACK)
+            self.display_screen.blit(self.world_surface, (ox, oy))
+        else:
+            self.display_screen.blit(self.world_surface, (0, 0))
 
         pygame.display.flip()
 

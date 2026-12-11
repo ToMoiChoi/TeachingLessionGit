@@ -9,7 +9,10 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'football_manager_web')
 sys.path.insert(0, os.path.abspath(ROOT))
-os.environ.setdefault('FM_DB_URI', 'sqlite:////tmp/football_manager.db')
+# Chỉ dùng SQLite tạm trong /tmp khi CHƯA gắn database dùng chung (Neon/Postgres -> DATABASE_URL).
+# SQLite /tmp không chia sẻ giữa các máy chủ Vercel nên CLB/trận đấu có thể "biến mất".
+if not any(os.environ.get(k) for k in ('FM_DB_URI', 'DATABASE_URL', 'POSTGRES_URL')):
+    os.environ['FM_DB_URI'] = 'sqlite:////tmp/football_manager.db'
 os.environ.setdefault('FM_DATA_DIR', '/tmp/fm_data')
 os.environ.setdefault('FM_UPLOAD_DIR', '/tmp/fm_uploads')
 os.chdir(os.path.abspath(ROOT))

@@ -111,6 +111,7 @@ class Projectile:
     ):
         self.owner = owner
         self.kind = kind
+        self.start_x = float(x)
         self.x = float(x)
         self.y = float(y)
         self.vx = float(vx)
@@ -148,6 +149,7 @@ class Shikigami:
     def __init__(self, owner, kind, x, y, facing, damage=95, life=1.35, color=(120, 160, 255)):
         self.owner = owner
         self.kind = kind
+        self.start_x = float(x)
         self.x = float(x)
         self.y = float(y)
         self.facing = facing

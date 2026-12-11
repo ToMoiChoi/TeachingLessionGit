@@ -48,30 +48,6 @@
         </div>
     </header>
 
-    <!-- ==================== BANNER NGHỈ GIỮA HIỆP (CHO PHÉP THAY NGƯỜI / ĐỔI CHIẾN THUẬT) ==================== -->
-    <section class="phase-banner" id="halftimeBanner">
-        <div class="phase-banner-text">
-            <h3>⏱️ HẾT HIỆP 1 — Tỉ số tạm thời: <span id="htScoreText">0 - 0</span></h3>
-            <p>Bạn có thể xem thông số Hiệp 1, điều chỉnh chiến thuật, đổi sơ đồ hoặc thay người trước khi bước vào Hiệp 2.</p>
-        </div>
-        <div class="phase-banner-actions">
-            <button class="btn" onclick="LiveMatchController.openSubModal()">🔄 Thay người</button>
-            <button class="btn btn-primary" onclick="LiveMatchController.startSecondHalf()">▶️ Bắt đầu Hiệp 2</button>
-        </div>
-    </section>
-
-    <!-- ==================== BANNER KẾT THÚC TRẬN ĐẤU ==================== -->
-    <section class="phase-banner" id="fulltimeBanner">
-        <div class="phase-banner-text">
-            <h3>🏆 KẾT THÚC TRẬN ĐẤU — Tỉ số chung cuộc: <span id="ftScoreText">0 - 0</span></h3>
-            <p>Kết quả, điểm số, tiền tài trợ và thống kê cầu thủ đã được lưu vào hệ thống.</p>
-        </div>
-        <div class="phase-banner-actions">
-            <a href="{{ url_for('result') }}" class="btn btn-primary">📊 Xem Kết Quả & Thống Kê</a>
-            <a href="{{ url_for('dashboard') }}" class="btn">🏠 Về Dashboard</a>
-        </div>
-    </section>
-
     <!-- ==================== NỘI DUNG CHÍNH 2 CỘT ==================== -->
     <div class="lm-grid">
 
@@ -84,47 +60,71 @@
                         <div class="pitch-banner-title" id="pitchBannerTitle"></div>
                         <div class="pitch-banner-sub" id="pitchBannerSub"></div>
                     </div>
+
+            <!-- ==================== BANNER NGHỈ GIỮA HIỆP (CHO PHÉP THAY NGƯỜI / ĐỔI CHIẾN THUẬT) ==================== -->
+            <section class="phase-banner" id="halftimeBanner">
+                <div class="phase-banner-text">
+                    <h3>⏱️ HẾT HIỆP 1 — Tỉ số tạm thời: <span id="htScoreText">0 - 0</span></h3>
+                    <p>Bạn có thể xem thông số Hiệp 1, điều chỉnh chiến thuật, đổi sơ đồ hoặc thay người trước khi bước vào Hiệp 2.</p>
+                </div>
+                <div class="phase-banner-actions">
+                    <button class="btn" onclick="LiveMatchController.openSubModal()">🔄 Thay người</button>
+                    <button class="btn btn-primary" onclick="LiveMatchController.startSecondHalf()">▶️ Bắt đầu Hiệp 2</button>
+                </div>
+            </section>
+
+            <!-- ==================== BANNER KẾT THÚC TRẬN ĐẤU ==================== -->
+            <section class="phase-banner" id="fulltimeBanner">
+                <div class="phase-banner-text">
+                    <h3>🏆 KẾT THÚC TRẬN ĐẤU — Tỉ số chung cuộc: <span id="ftScoreText">0 - 0</span></h3>
+                    <p>Kết quả, điểm số, tiền tài trợ và thống kê cầu thủ đã được lưu vào hệ thống.</p>
+                </div>
+                <div class="phase-banner-actions">
+                    <a href="{{ url_for('result') }}" class="btn btn-primary">📊 Xem Kết Quả & Thống Kê</a>
+                    <a href="{{ url_for('dashboard') }}" class="btn">🏠 Về Dashboard</a>
+                </div>
+            </section>
+
                 </div>
 
                 <!-- Thanh bình luận nóng tức thì -->
-                <div class="live-ticker-strip">
+                <div class="live-ticker-strip collapsible" id="tickerStrip">
                     <span class="ticker-clock-badge" id="tickerClock">00:00</span>
                     <span class="ticker-msg" id="tickerMsg">Hai đội đã sẵn sàng trên sân, chờ tiếng còi khai cuộc...</span>
+                    <button type="button" class="hide-btn" onclick="LiveMatchController.toggleSection('tickerStrip')" title="Ẩn / hiện dòng bình luận"><span class="hb-hide">Ẩn ▲</span><span class="hb-show">Hiện bình luận ▼</span></button>
                 </div>
 
                 <!-- Biểu đồ áp lực Momentum từng phút -->
-                <div class="momentum-bar-wrap">
+                <div class="momentum-bar-wrap collapsible" id="momentumWrap">
                     <div class="momentum-header">
                         <span style="color:#34d399;">▲ {{ match.home_team }}</span>
                         <span>📈 ÁP LỰC TRẬN ĐẤU (MOMENTUM)</span>
                         <span style="color:#fb7185;">▼ {{ match.away_team }}</span>
+                        <button type="button" class="hide-btn" onclick="LiveMatchController.toggleSection('momentumWrap')" title="Ẩn / hiện biểu đồ áp lực"><span class="hb-hide">Ẩn ▲</span><span class="hb-show">Hiện ▼</span></button>
                     </div>
                     <div class="momentum-bars" id="momentumBars"></div>
                 </div>
             </div>
 
-            <!-- Bảng Diễn Biến Trực Tiếp Từng Phút (Live Commentary Feed) -->
-            <div class="card">
-                <div class="card-header">
-                    <span>🎙️ DIỄN BIẾN TRỰC TIẾP TỪNG PHÚT</span>
-                    <div class="timeline-filters">
-                        <button class="filter-btn active" onclick="LiveMatchController.setFilter('all', this)">Tất cả</button>
-                        <button class="filter-btn" onclick="LiveMatchController.setFilter('key', this)">Điểm nóng</button>
-                        <button class="filter-btn" onclick="LiveMatchController.setFilter('goals_cards', this)">Bàn thắng & Thẻ</button>
-                    </div>
-                </div>
-                <div class="timeline-feed" id="timelineFeed"></div>
-            </div>
         </div>
 
         <!-- CỘT PHẢI: TỐC ĐỘ TRỰC TIẾP 10s->1s + ĐIỀU KHIỂN + THÔNG SỐ LIVE -->
         <div class="lm-right">
 
+            <div class="tab-bar" id="tabBar">
+                <button class="tab-btn active" data-tab="control" onclick="LiveMatchController.switchTab('control', this)">🎛️ Điều khiển</button>
+                <button class="tab-btn" data-tab="stats" onclick="LiveMatchController.switchTab('stats', this)">📊 Thông số</button>
+                <button class="tab-btn" data-tab="feed" onclick="LiveMatchController.switchTab('feed', this)">🎙️ Diễn biến</button>
+            </div>
+
+            <div class="tab-panel active" data-tab="control">
+
             <!-- Điều khiển tốc độ 10s -> 1s & Tạm dừng / Tua nhanh -->
-            <div class="card">
+            <div class="card collapsible" id="controlCard">
                 <div class="card-header">
                     <span>⏱️ TỐC ĐỘ TRỰC TIẾP (10s → 1s / PHÚT)</span>
                     <span class="speed-readout" id="speedReadout">3s / phút</span>
+                    <button type="button" class="hide-btn" onclick="LiveMatchController.toggleSection('controlCard')" title="Ẩn / hiện bảng điều khiển"><span class="hb-hide">Ẩn ▲</span><span class="hb-show">Hiện ▼</span></button>
                 </div>
 
                 <div class="speed-presets">
@@ -177,11 +177,15 @@
                 </div>
             </div>
 
+            </div>
+
+            <div class="tab-panel" data-tab="stats">
             <!-- Thông Số Trận Đấu Thực Tế -->
-            <div class="card">
+            <div class="card collapsible" id="statsCard">
                 <div class="card-header">
                     <span>📊 THÔNG SỐ TRẬN ĐẤU (LIVE)</span>
                     <span style="color:#64748b;font-size:0.72rem;">Vòng {{ match.round }}</span>
+                    <button type="button" class="hide-btn" onclick="LiveMatchController.toggleSection('statsCard')" title="Ẩn / hiện thông số"><span class="hb-hide">Ẩn ▲</span><span class="hb-show">Hiện ▼</span></button>
                 </div>
 
                 <div class="stat-item">
@@ -215,6 +219,23 @@
                 <div class="stat-item">
                     <div class="stat-labels"><span class="stat-v-home" id="stFoulsH">0</span><span class="stat-name">Phạm lỗi & Thẻ</span><span class="stat-v-away" id="stFoulsA">0</span></div>
                 </div>
+            </div>
+            </div>
+
+            <div class="tab-panel" data-tab="feed">
+            <!-- Bảng Diễn Biến Trực Tiếp Từng Phút (Live Commentary Feed) -->
+            <div class="card collapsible" id="feedCard">
+                <div class="card-header">
+                    <span>🎙️ DIỄN BIẾN TRỰC TIẾP TỪNG PHÚT</span>
+                    <button type="button" class="hide-btn" onclick="LiveMatchController.toggleSection('feedCard')" title="Ẩn / hiện diễn biến"><span class="hb-hide">Ẩn ▲</span><span class="hb-show">Hiện ▼</span></button>
+                    <div class="timeline-filters">
+                        <button class="filter-btn active" onclick="LiveMatchController.setFilter('all', this)">Tất cả</button>
+                        <button class="filter-btn" onclick="LiveMatchController.setFilter('key', this)">Điểm nóng</button>
+                        <button class="filter-btn" onclick="LiveMatchController.setFilter('goals_cards', this)">Bàn thắng & Thẻ</button>
+                    </div>
+                </div>
+                <div class="timeline-feed" id="timelineFeed"></div>
+            </div>
             </div>
         </div>
     </div>

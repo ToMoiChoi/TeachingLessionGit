@@ -534,20 +534,24 @@ def draw_projectile(screen, proj):
         pygame.draw.circle(screen, PURPLE, (px, py), 6)
 
     elif kind == "piercing_blood":
-        # Xuyên Huyết siêu thanh của Kamo (Tia laser máu ngang màn hình)
+        # Xuyên Huyết siêu thanh của Kamo (Tia laser máu ngang màn hình, không thò ra sau lưng)
         dir_s = 1 if proj.vx >= 0 else -1
-        tail_x = px - dir_s * 240
-        pygame.draw.line(screen, CRIMSON, (tail_x, py), (px + dir_s * 35, py), 12)
-        pygame.draw.line(screen, RED, (tail_x, py), (px + dir_s * 35, py), 6)
-        pygame.draw.line(screen, WHITE, (tail_x + dir_s * 40, py), (px + dir_s * 35, py), 2)
+        raw_tail = px - dir_s * 240
+        tail_x = max(int(proj.start_x), raw_tail) if dir_s == 1 else min(int(proj.start_x), raw_tail)
+        head_x = px + dir_s * 35
+        pygame.draw.line(screen, CRIMSON, (tail_x, py), (head_x, py), 12)
+        pygame.draw.line(screen, RED, (tail_x, py), (head_x, py), 6)
+        pygame.draw.line(screen, WHITE, (tail_x, py), (head_x, py), 2)
 
     elif kind == "love_beam":
-        # Thuần Ái Pháo của Rika & Yuta
+        # Thuần Ái Pháo của Rika & Yuta (bắt đầu từ vị trí khai hỏa)
         dir_s = 1 if proj.vx >= 0 else -1
-        tail_x = px - dir_s * 280
-        pygame.draw.line(screen, PURPLE, (tail_x, py), (px + dir_s * 45, py), 34)
-        pygame.draw.line(screen, PINK, (tail_x, py), (px + dir_s * 45, py), 20)
-        pygame.draw.line(screen, WHITE, (tail_x, py), (px + dir_s * 45, py), 8)
+        raw_tail = px - dir_s * 280
+        tail_x = max(int(proj.start_x), raw_tail) if dir_s == 1 else min(int(proj.start_x), raw_tail)
+        head_x = px + dir_s * 45
+        pygame.draw.line(screen, PURPLE, (tail_x, py), (head_x, py), 34)
+        pygame.draw.line(screen, PINK, (tail_x, py), (head_x, py), 20)
+        pygame.draw.line(screen, WHITE, (tail_x, py), (head_x, py), 8)
 
     elif kind == "nail":
         # Đinh Chú Lực của Nobara

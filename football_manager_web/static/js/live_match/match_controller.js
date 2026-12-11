@@ -25,7 +25,11 @@ window.LiveMatchController = (function () {
         activeMinute = state.current_minute || 0;
         activeInjury = state.injury_minute || 0;
 
+        restoreCollapsed();
         LivePitchRenderer.init('pitchCanvas', state);
+        LivePitchRenderer.setTimeScale(msPerMinute);
+        LivePitchRenderer.setBallZone(state.ball_zone ?? 50);
+        LivePitchRenderer.setPossession(state.possession_home ?? 50);
         renderInitialEvents(state.events || []);
         updateScoreboardFromState(state);
         updateStats({
@@ -129,6 +133,9 @@ window.LiveMatchController = (function () {
                 // Di chuyển bóng ngay theo ball_zone của phút này
                 if (data.ball_zone !== undefined) {
                     LivePitchRenderer.setBallZone(data.ball_zone);
+                }
+                if (data.stats && data.stats.possession_home !== undefined) {
+                    LivePitchRenderer.setPossession(data.stats.possession_home);
                 }
                 updateInjuryBadge(data);
             })
@@ -254,6 +261,10 @@ window.LiveMatchController = (function () {
     }
 
     function syncPhaseUI(data) {
+        const isEnd = data.finished || data.phase === 'finished';
+        const isHT = !isEnd && (data.phase === 'halftime' || data.halftime);
+        LivePitchRenderer.setPhase(isEnd ? 'finished' : (isHT ? 'halftime' : 'live'));
+
         const dot = document.getElementById('liveDot');
         const pill = document.getElementById('phasePill');
         const htBanner = document.getElementById('halftimeBanner');
@@ -402,6 +413,7 @@ window.LiveMatchController = (function () {
         if (readout) readout.textContent = `${clamped}s / phút`;
         document.querySelectorAll('.btn-speed-preset').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
+        LivePitchRenderer.setTimeScale(msPerMinute);
     }
 
     function onSliderSpeed(val) {
@@ -410,10 +422,43 @@ window.LiveMatchController = (function () {
         const readout = document.getElementById('speedReadout');
         if (readout) readout.textContent = `${sec}s / phút`;
         document.querySelectorAll('.btn-speed-preset').forEach(b => b.classList.remove('active'));
+        LivePitchRenderer.setTimeScale(msPerMinute);
+    }
+
+    function switchTab(name, btn) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.dataset.tab === name));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn || (!btn && b.dataset.tab === name)));
+    }
+
+    // ---------- ẨN / HIỆN CÁC KHỐI (nhớ lựa chọn cho lần sau) ----------
+    const COLLAPSE_KEY = 'lmCollapsedSections';
+
+    function readCollapsed() {
+        try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '[]'); } catch (e) { return []; }
+    }
+
+    function saveCollapsed() {
+        const ids = Array.from(document.querySelectorAll('.collapsible.collapsed')).map(el => el.id);
+        try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(ids)); } catch (e) { /* bỏ qua */ }
+    }
+
+    function toggleSection(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('collapsed');
+        saveCollapsed();
+    }
+
+    function restoreCollapsed() {
+        readCollapsed().forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.classList.contains('collapsible')) el.classList.add('collapsed');
+        });
     }
 
     function togglePause() {
         isPaused = !isPaused;
+        LivePitchRenderer.setPaused(isPaused);
         const btn = document.getElementById('pauseBtn');
         if (btn) {
             btn.textContent = isPaused ? '▶️ Tiếp tục' : '⏸️ Tạm dừng';
@@ -575,7 +620,7 @@ window.LiveMatchController = (function () {
     }
 
     return {
-        init, setFilter, setSpeedSeconds, onSliderSpeed, togglePause, skipCurrentHalf,
+        init, setFilter, switchTab, toggleSection, setSpeedSeconds, onSliderSpeed, togglePause, skipCurrentHalf,
         startSecondHalf, setTactic, changeFormation, openModal, closeModal,
         openSubModal, confirmSub, openLineupsModal, toggleAudio
     };

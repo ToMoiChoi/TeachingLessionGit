@@ -11,8 +11,14 @@ from config import (
 
 
 def _draw_button(screen, rect, label, border_color, bg_color=(28, 36, 56), text_color=WHITE, font=FONT_SMALL):
-    pygame.draw.rect(screen, bg_color, rect, border_radius=9)
-    pygame.draw.rect(screen, border_color, rect, 2, border_radius=9)
+    hovered = rect.collidepoint(pygame.mouse.get_pos())
+    fill = (
+        min(255, bg_color[0] + 18),
+        min(255, bg_color[1] + 22),
+        min(255, bg_color[2] + 30),
+    ) if hovered else bg_color
+    pygame.draw.rect(screen, fill, rect, border_radius=9)
+    pygame.draw.rect(screen, GOLD if hovered else border_color, rect, 3 if hovered else 2, border_radius=9)
     draw_text(screen, label, rect.centerx, rect.centery, text_color, font, center=True)
 
 
@@ -426,8 +432,20 @@ def draw_hud(screen, game, lv_data, current_accent):
     draw_text(screen, " | ".join(boss_tags), WIDTH - 376, 100, GRAY, FONT_TINY)
 
     # --- Khu vực Trung Tâm Trên Cùng & Thông Báo Bành Trướng Lãnh Địa ---
+    game.hud_buttons = []
     draw_text(screen, lv_data["name"], WIDTH // 2, 24, current_accent, FONT_MED, center=True, shadow=True)
-    draw_text(screen, f"Điểm Chú Thuật: {game.gold} P  |  [H] Sổ Tay  |  [ESC] Menu", WIDTH // 2, 48, GRAY, FONT_TINY, center=True)
+    draw_text(screen, f"Điểm: {game.gold} P", WIDTH // 2 - 92, 48, GRAY, FONT_TINY, center=True)
+
+    guide_pill = pygame.Rect(WIDTH // 2 - 22, 38, 76, 20)
+    pause_pill = pygame.Rect(WIDTH // 2 + 62, 38, 92, 20)
+    pygame.draw.rect(screen, DARK_CARD, guide_pill, border_radius=5)
+    pygame.draw.rect(screen, PURPLE, guide_pill, 1, border_radius=5)
+    draw_text(screen, "[H] Sổ Tay", guide_pill.centerx, guide_pill.centery, WHITE, FONT_TINY, center=True)
+    pygame.draw.rect(screen, DARK_CARD, pause_pill, border_radius=5)
+    pygame.draw.rect(screen, CYAN, pause_pill, 1, border_radius=5)
+    draw_text(screen, "[ESC] Tạm Dừng", pause_pill.centerx, pause_pill.centery, WHITE, FONT_TINY, center=True)
+    game.hud_buttons.append((guide_pill, "HUD_GUIDE"))
+    game.hud_buttons.append((pause_pill, "HUD_PAUSE"))
 
     dom = game.domain_state
     if dom["active"]:
@@ -438,7 +456,7 @@ def draw_hud(screen, game, lv_data, current_accent):
         title_str = "GIẰNG CO LÃNH ĐỊA!" if dom["clash"] else f"LÃNH ĐỊA: {dom['name'].upper()}"
         draw_text(screen, f"{title_str} ({dom['timer']:.1f}s)", banner.centerx, banner.centery, WHITE, FONT_MED, center=True)
 
-    # --- Thanh Kỹ Năng & Cooldown Dưới Đáy Màn Hình ---
+    # --- Thanh Kỹ Năng & Cooldown Dưới Đáy Màn Hình (Click chuột hoặc bấm phím) ---
     gojo_y_label = "Đỏ (Reversal)" if (p.char_id == "gojo" and p.gojo_red_next) else cls["skill1_name"]
     slots = [
         ("E", "Hắc Thiểm/Đánh", p.light_cd, WHITE),
@@ -455,13 +473,15 @@ def draw_hud(screen, game, lv_data, current_accent):
     total_w = len(slots) * slot_w + (len(slots) - 1) * gap
     sx = (WIDTH - total_w) // 2
     sy = HEIGHT - 58
+    mpos = pygame.mouse.get_pos()
 
     for i, (key_lbl, name_lbl, cd_val, col) in enumerate(slots):
         rx = sx + i * (slot_w + gap)
         box = pygame.Rect(rx, sy, slot_w, 48)
         ready = (cd_val == 0.0)
-        bg = (22, 28, 46) if ready else (14, 16, 26)
-        b_col = col if ready else (55, 62, 80)
+        hovered = box.collidepoint(mpos) and game.state == "PLAYING"
+        bg = (30, 38, 62) if (ready and hovered) else ((22, 28, 46) if ready else (14, 16, 26))
+        b_col = GOLD if (ready and hovered) else (col if ready else (55, 62, 80))
 
         pygame.draw.rect(screen, bg, box, border_radius=8)
         pygame.draw.rect(screen, b_col, box, 2 if ready else 1, border_radius=8)
@@ -475,11 +495,36 @@ def draw_hud(screen, game, lv_data, current_accent):
             draw_text(screen, "OK", rx + slot_w - 8, sy + 6, GREEN, FONT_TINY, right=True)
 
         draw_text(screen, name_lbl, rx + 8, sy + 26, WHITE if ready else MUTED, FONT_TINY)
+        game.hud_buttons.append((box, f"HUD_{key_lbl}"))
 
 
 # ============================================================
-# 7. MÀN HÌNH KẾT THÚC TRẬN ĐẤU
+# 7. MÀN HÌNH TẠM DỪNG (PAUSE) & KẾT THÚC TRẬN ĐẤU
 # ============================================================
+
+def draw_pause(screen, game):
+    game.ui_buttons = []
+    overlay = game.dim_surface
+    overlay.fill((5, 8, 16, 185))
+    screen.blit(overlay, (0, 0))
+
+    card = pygame.Rect(WIDTH // 2 - 230, 150, 460, 350)
+    pygame.draw.rect(screen, DARK_CARD, card, border_radius=16)
+    pygame.draw.rect(screen, CYAN, card, 2, border_radius=16)
+
+    draw_text(screen, "TẠM DỪNG TRẬN ĐẤU", WIDTH // 2, 195, GOLD, FONT_BIG, center=True, shadow=True)
+
+    btns = [
+        ("[ENTER / ESC] Tiếp Tục Chiến Đấu", "RESUME", GREEN),
+        ("[R] Đấu Lại Màn Này", "START", CYAN),
+        ("[H] Xem Sổ Tay Thuật Thức", "GUIDE", PURPLE),
+        ("[M] Thoát Về Menu Chính", "BACK_MENU", REVERSAL_RED),
+    ]
+    for idx, (lbl, act, col) in enumerate(btns):
+        r = pygame.Rect(WIDTH // 2 - 175, 240 + idx * 58, 350, 44)
+        _draw_button(screen, r, lbl, col, (28, 36, 56), WHITE, FONT_MED)
+        game.ui_buttons.append((r, act))
+
 
 def draw_gameover(screen, game):
     game.ui_buttons = []
@@ -490,20 +535,29 @@ def draw_gameover(screen, game):
     title = "THANH TẨY HOÀN TẤT - CHIẾN THẮNG!" if game.winner else "BẠI TRẬN TRƯỚC LỜI NGUYỀN!"
     color = GOLD if game.winner else REVERSAL_RED
 
-    card = pygame.Rect(WIDTH // 2 - 290, 155, 580, 340)
+    card = pygame.Rect(WIDTH // 2 - 310, 145, 620, 360)
     pygame.draw.rect(screen, DARK_CARD, card, border_radius=16)
     pygame.draw.rect(screen, color, card, 3, border_radius=16)
 
-    draw_text(screen, title, WIDTH // 2, 205, color, FONT_BIG, center=True, shadow=True)
-    draw_text(screen, game.message, WIDTH // 2, 255, WHITE, FONT_BIG, center=True)
+    draw_text(screen, title, WIDTH // 2, 195, color, FONT_BIG, center=True, shadow=True)
+    draw_text(screen, game.message, WIDTH // 2, 245, WHITE, FONT_BIG, center=True)
 
     draw_text(
         screen,
         f"Hắc Thiểm đã nổ: {game.match_black_flashes} lần   |   Bành Trướng Lãnh Địa: {game.match_domains} lần",
-        WIDTH // 2, 305, CYAN, FONT_SMALL, center=True
+        WIDTH // 2, 295, CYAN, FONT_SMALL, center=True
     )
-    draw_text(screen, f"Tổng Điểm Chú Thuật hiện có: {game.gold} P", WIDTH // 2, 345, YELLOW, FONT_MED, center=True)
+    draw_text(screen, f"Tổng Điểm Chú Thuật hiện có: {game.gold} P", WIDTH // 2, 335, YELLOW, FONT_MED, center=True)
 
-    btn_menu = pygame.Rect(WIDTH // 2 - 145, 405, 290, 48)
-    _draw_button(screen, btn_menu, "[ENTER / SPACE] Tiếp Tục", GOLD, (45, 36, 18), WHITE, FONT_MED)
-    game.ui_buttons.append((btn_menu, "BACK_MENU"))
+    next_lbl = "[ENTER] Đấu Màn Tiếp" if game.winner else "[ENTER] Phục Thù Ngay"
+    b1 = pygame.Rect(WIDTH // 2 - 275, 395, 185, 48)
+    b2 = pygame.Rect(WIDTH // 2 - 80, 395, 165, 48)
+    b3 = pygame.Rect(WIDTH // 2 + 95, 395, 180, 48)
+
+    _draw_button(screen, b1, next_lbl, GOLD, (45, 36, 18), WHITE, FONT_SMALL)
+    _draw_button(screen, b2, "[S] Kho Chú Cụ", CYAN, (24, 38, 56), WHITE, FONT_SMALL)
+    _draw_button(screen, b3, "[ESC] Về Menu", GRAY, (28, 34, 48), WHITE, FONT_SMALL)
+
+    game.ui_buttons.append((b1, "START"))
+    game.ui_buttons.append((b2, "SHOP"))
+    game.ui_buttons.append((b3, "BACK_MENU"))

@@ -369,6 +369,17 @@ class CSViewModel:
         kick = min(1.0, recoil / 0.14) * (1.0 - 0.45 * ads)
         bolt_back = (0.038 * kick) if kick > 0.18 else 0.0
 
+        # Hoạt ảnh kéo quy-lát (Bolt-Action Cycling) sau mỗi phát bắn của M24 & AWM
+        bolt_t = float(getattr(player, "bolt_cycle_timer", 0.0))
+        bolt_dur = max(0.1, float(getattr(player, "bolt_cycle_dur", 0.6)))
+        if bolt_t > 0.0 and not getattr(player, "reloading", False):
+            bp = 1.0 - max(0.0, min(1.0, bolt_t / bolt_dur))
+            pull = math.sin(bp * math.pi)
+            bolt_back = max(bolt_back, 0.072 * pull)
+            roll += 16.0 * pull
+            pitch += 5.5 * pull
+            z -= 0.025 * pull
+
         mag_offset, mag_roll = None, 0.0
         left_hand_pos, shell_offset = None, None
 
